@@ -1,0 +1,13 @@
+section { display: none; }
+section.activa { display: block; }
+
+/* memoria */
+#barra-memoria { display: flex; height: 40px; border: 1px solid black; }
+.bloque-mem { color: white; text-align: center; line-height: 40px; border-right: 1px solid white; }
+.ocupado { background: blue; }
+.libre { background: green; }
+
+/* archivos */
+.cadena { margin-bottom: 15px; }
+.nodo { display: inline-block; border: 1px solid black; padding: 5px 10px; }
+.malo { background: #f5b5b5; }
