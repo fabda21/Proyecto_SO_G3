@@ -1,0 +1,8 @@
+{
+  "name": "sentinelos-backend",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": { "start": "node main.js" },
+  "dependencies": { "express": "^5.1.0" },
+  "engines": { "node": ">=18" }
+}
