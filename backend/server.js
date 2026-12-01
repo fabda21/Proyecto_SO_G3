@@ -1,8 +1,11 @@
 
 const express = require('express');
 const path = require('path');
+
 const archivos = require('./routes/archivos');
 const procesos = require('./routes/procesos');
+const memoria = require('./routes/memoria');
+const alertas = require('./routes/alertas');
 
 const app = express();
 const PORT = 3000;
@@ -14,31 +17,31 @@ app.get('/api', (req, res) => {
     res.json({
         proyecto: 'SentinelOS',
         estado: 'Servidor funcionando',
-        sistema: 'Linux'
+        sistema: process.platform
     });
 });
 
-// Modulo de sistema de archivos
+// Modulos del sistema
 app.use('/archivos', archivos.router);
-
-// Modulo de procesos y planificacion
 app.use(procesos.router);
+app.use(memoria.router);
+app.use(alertas.router);
 
-// Aqui se conectaran los modulos de memoria y alertas (Integrante 3)
-
-// Carpeta del frontend
+// Cargar el frontend
 app.use(express.static(
     path.join(__dirname, '../frontend')
 ));
 
-// Ruta que no existe
+// Ruta no encontrada
 app.use((req, res) => {
     res.status(404).json({ error: 'Ruta no encontrada' });
 });
 
-// Manejar errores (por ejemplo, un JSON mal escrito)
+// Manejo de errores
 app.use((error, req, res, next) => {
-    res.status(error.status || 500).json({ error: error.message });
+    res.status(error.status || 500).json({
+        error: error.message
+    });
 });
 
 // Iniciar servidor

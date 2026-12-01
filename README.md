@@ -126,6 +126,29 @@ No se modifican archivos reales del sistema operativo.
 Los datos se restauran al reiniciar el backend.
 No se requiere una base de datos para este modulo.
 
-Los modulos de procesos, memoria, planificacion,
-alertas generales y frontend completo quedan pendientes
-de integracion por los integrantes responsables.
+Los modulos se integran en la version Node.js descrita abajo.
+
+## Integracion completa (Node.js)
+
+Los modulos de procesos, memoria y alertas ya estan conectados en server.js.
+En Windows, desde backend, ejecutar `npm ci` y `npm start`; abrir
+http://127.0.0.1:3000. No se requiere Docker. En la VM se mantiene Nginx
+con el puerto 3000 interno y 8080 en Windows, segun la configuracion de Joseph.
+
+Memoria: 20 unidades simuladas, First Fit. Se reserva y libera manualmente
+por PID desde la interfaz; terminar un proceso no libera memoria automaticamente
+(permite demostrar memoria retenida). Fragmentacion externa = porcentaje libre
+fuera del mayor espacio contiguo; alerta a partir de 50%.
+
+Alertas: un proceso bloqueado por 30 segundos se marca Sospechoso al consultar
+las alertas; vuelve a Listo mediante el control de estados. Es una anomalia
+simulada, no un proceso zombie real. Se reutiliza la deteccion FAT de Joseph.
+
+Rutas adicionales: GET /procesos, POST /procesos, POST /procesos/estado,
+POST /reiniciar, POST /planificar, GET /memoria, POST /memoria/reservar
+({pid,cantidad}), POST /memoria/liberar ({pid}), GET /alertas.
+
+Prueba: crear tres procesos (rafagas 5, 3, 2), ejecutar FCFS, reiniciar terminados,
+ejecutar RR con quantum 2. Reiniciar, reservar 5 bloques para cada PID y liberar
+el PID 2 para obtener 50% de fragmentacion. Bloquear un PID durante 30 segundos
+para generar alerta. Simular enlace roto y bucle en Archivos y restaurar.

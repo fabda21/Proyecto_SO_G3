@@ -81,6 +81,8 @@ async function cargarMemoria() {
   if (!memoria) return;
 
   const bloques = memoria.bloques;
+  document.getElementById('resumen-memoria').textContent =
+    `Libres: ${memoria.bloques_libres} | Ocupados: ${memoria.bloques_ocupados} | Fragmentación: ${memoria.fragmentacion_pct.toFixed(1)}%`;
 
   // Sumo todos los tamaños para sacar el porcentaje de cada bloque
   let total = 0;
@@ -228,7 +230,33 @@ async function cargarAlertas() {
   document.getElementById("lista-alertas").innerHTML = html;
 }
 
+// Acciones de demostracion
+async function cambiarEstadoDemo() {
+  const datos = { pid: Number(document.getElementById('pid-estado').value), estado: document.getElementById('nuevo-estado').value };
+  const r = await pedir('/procesos/estado', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(datos) });
+  document.getElementById('msg-estado').textContent = r ? 'Estado actualizado' : 'No se pudo cambiar';
+  cargarProcesos();
+  cargarAlertas();
+}
+
+async function reiniciarProcesos() {
+  const r = await pedir('/reiniciar', { method: 'POST' });
+  document.getElementById('msg-estado').textContent = r ? 'Procesos reiniciados' : 'Error';
+  cargarProcesos();
+}
+
+async function operarMemoria(accion) {
+  const datos = { pid: Number(document.getElementById('pid-memoria').value), cantidad: Number(document.getElementById('cantidad-memoria').value) };
+  const r = await pedir('/memoria/' + accion, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(datos) });
+  document.getElementById('msg-memoria').textContent = r ? 'Operacion correcta' : 'Operacion rechazada';
+  cargarMemoria();
+  cargarAlertas();
+}
+
 // Inicio 
 mostrarVista("procesos");
 cargarAlertas();
-setInterval(cargarAlertas, 5000); // pide las alertas cada 5 segundos
+setInterval(async () => {
+  await cargarAlertas();
+  if (document.getElementById('procesos').classList.contains('activa')) cargarProcesos();
+}, 5000); // pide las alertas cada 5 segundos
