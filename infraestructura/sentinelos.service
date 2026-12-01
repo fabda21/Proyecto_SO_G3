@@ -1,0 +1,15 @@
+[Unit]
+Description=Servidor SentinelOS
+After=network.target
+
+[Service]
+Type=simple
+User=adminso
+WorkingDirectory=/home/adminso/SentinelOS/backend
+ExecStart=/usr/bin/node /home/adminso/SentinelOS/backend/server.js
+Restart=on-failure
+RestartSec=5
+Environment=NODE_ENV=production
+
+[Install]
+WantedBy=multi-user.target

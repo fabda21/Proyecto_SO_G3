@@ -17,13 +17,21 @@ function mostrarVista(nombre) {
 
 // Pide datos a la API
 async function pedir(ruta, opciones) {
+  const estado = document.getElementById("estado");
   try {
     const respuesta = await fetch(API + ruta, opciones);
+
+    // El servidor respondió, pero con un error (400, 404, 500...)
+    if (!respuesta.ok) {
+      estado.textContent = "Error " + respuesta.status + " en " + ruta;
+      return null;
+    }
+
     const datos = await respuesta.json();
-    document.getElementById("estado").textContent = "Conectado";
+    estado.textContent = "Conectado";
     return datos;
   } catch (error) {
-    document.getElementById("estado").textContent = "Sin conexión con la API";
+    estado.textContent = "Sin conexión con la API";
     return null;
   }
 }
@@ -131,52 +139,68 @@ async function planificar() {
 
 // Archivos
 async function cargarArchivos() {
-  const bloques = await pedir("/archivos");
-  if (!bloques) return;
+  const datos = await pedir("/archivos");
+  if (!datos) return;
 
   let html = "";
-  for (const inicio of bloques) {
-    // solo el primer bloque de cada archivo tiene nombre
-    if (!inicio.archivo) continue;
-
-    // Recorro la cadena de bloques
-    const visitados = [];
-    let actual = inicio;
-    let problema = "";
+  for (const archivo of datos.archivos) {
+    // Dibujo la cadena de bloques: 1 -> 4 -> 7
     let cadena = "";
-
-    while (actual) {
-      // Si ya paso por este bloque hay un bucle
-      if (visitados.includes(actual.id)) {
-        problema = "bucle";
-        cadena += ` -> <span class="nodo malo">${actual.id}</span>`;
-        break;
-      }
-      visitados.push(actual.id);
-      cadena += `<span class="nodo">${actual.id}</span>`;
-
-      // Si siguiente es null, la cadena terminó bien
-      if (actual.siguiente === null) break;
-
-      // Busca el siguiente bloque
-      const siguiente = bloques.find(b => b.id === actual.siguiente);
-      if (!siguiente) {
-        problema = "enlace roto";
-        cadena += ` -> <span class="nodo malo">${actual.siguiente}</span>`;
-        break;
-      }
-      cadena += " -> ";
-      actual = siguiente;
+    for (const bloque of archivo.bloques) {
+      if (cadena !== "") cadena += " -> ";
+      cadena += `<span class="nodo">${bloque}</span>`;
     }
 
+    // Si está corrupto, el bloque donde falló se muestra en rojo
     let estado = "OK";
-    if (problema) {
-      estado = "CORRUPTO (" + problema + ")";
+    if (archivo.estado === "Corrupto") {
+      estado = "CORRUPTO";
+      const bloqueMalo = archivo.error.match(/\d+/)[0];   // número que aparece en el mensaje de error
+      if (cadena !== "") cadena += " -> ";
+      cadena += `<span class="nodo malo">${bloqueMalo}</span>`;
     }
-    html += `<p><b>${inicio.archivo}</b> - ${estado}</p>
-      <div class="cadena">${cadena}</div>`;
+
+    html += `<p><b>${archivo.nombre}</b> - ${estado}</p>`;
+    if (archivo.error) {
+      html += `<p>${archivo.error}</p>`;
+    }
+    html += `<div class="cadena">${cadena}</div>`;
   }
+
+  // Tabla FAT: a qué bloque apunta cada bloque
+  let filas = "";
+  for (const bloque in datos.tablaFAT) {
+    const valor = datos.tablaFAT[bloque];
+    let siguiente = valor;
+    if (valor === null) siguiente = "libre";
+    if (valor === -1) siguiente = "fin de archivo";
+    filas += `<tr><td>${bloque}</td><td>${siguiente}</td></tr>`;
+  }
+  html += `<h5>Tabla FAT</h5>
+    <table class="table table-bordered">
+      <thead><tr><th>Bloque</th><th>Siguiente</th></tr></thead>
+      <tbody>${filas}</tbody>
+    </table>`;
+
   document.getElementById("lista-archivos").innerHTML = html;
+}
+
+// Simula una corrupción: tipo = "enlace" o "bucle"
+async function corromper(tipo) {
+  await pedir("/archivos/corromper", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ tipo: tipo })
+  });
+  cargarArchivos();
+  cargarAlertas();
+}
+
+// Deja la tabla FAT como estaba
+async function restaurar() {
+  await pedir("/archivos/restaurar", { method: "POST" });
+  cargarArchivos();
+  cargarAlertas();
 }
 
 // Alertas
