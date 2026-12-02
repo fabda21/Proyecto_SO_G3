@@ -35,6 +35,13 @@
         <button class="btn btn-primary btn-sm" onclick="crearProceso()">Crear proceso</button>
         <span id="msg-proceso"></span>
       </p>
+      <p>
+        PID: <input type="number" id="pid-estado" min="1">
+        Estado: <select id="nuevo-estado"><option>Bloqueado</option><option>Listo</option><option>Sospechoso</option></select>
+        <button class="btn btn-secondary btn-sm" onclick="cambiarEstadoDemo()">Cambiar estado</button>
+        <button class="btn btn-secondary btn-sm" onclick="reiniciarProcesos()">Reiniciar terminados</button>
+        <span id="msg-estado"></span>
+      </p>
       <table class="table table-bordered">
         <thead>
           <tr><th>PID</th><th>Prioridad</th><th>Ráfaga</th><th>Estado</th></tr>
@@ -46,7 +53,15 @@
     <!-- Vista 2: memoria -->
     <section id="memoria">
       <h3>Memoria</h3>
+      <p>
+        PID: <input type="number" id="pid-memoria" min="1">
+        Bloques: <input type="number" id="cantidad-memoria" min="1" max="20">
+        <button class="btn btn-primary btn-sm" onclick="operarMemoria('reservar')">Reservar</button>
+        <button class="btn btn-secondary btn-sm" onclick="operarMemoria('liberar')">Liberar</button>
+        <span id="msg-memoria"></span>
+      </p>
       <div id="barra-memoria"></div>
+      <p id="resumen-memoria"></p>
       <p>Azul = ocupado, Verde = libre</p>
       <table class="table table-bordered">
         <thead>
@@ -74,6 +89,11 @@
     <!-- Vista 4: archivos -->
     <section id="archivos">
       <h3>Sistema de archivos</h3>
+      <p>
+        <button class="btn btn-danger btn-sm" onclick="corromper('enlace')">Simular enlace roto</button>
+        <button class="btn btn-danger btn-sm" onclick="corromper('bucle')">Simular bucle</button>
+        <button class="btn btn-success btn-sm" onclick="restaurar()">Restaurar</button>
+      </p>
       <div id="lista-archivos"></div>
     </section>
 

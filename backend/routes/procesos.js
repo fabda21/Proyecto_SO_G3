@@ -9,6 +9,7 @@ const ESTADOS = [
 ];
 
 const procesos = [];
+const bloqueadosDesde = new Map();
 let siguientePID = 1;
 
 // Crear un proceso
@@ -46,8 +47,28 @@ function cambiarEstado(pid, estado) {
         return false;
     }
 
+    // Registrar el tiempo de bloqueo
+    if (estado === 'Bloqueado') {
+        if (!bloqueadosDesde.has(pid)) {
+            bloqueadosDesde.set(pid, Date.now());
+        }
+    } else if (estado !== 'Sospechoso') {
+        bloqueadosDesde.delete(pid);
+    }
+
     p.estado = estado;
     return true;
+}
+
+// Calcular cuanto tiempo lleva bloqueado
+function segundosBloqueado(pid) {
+    const inicio = bloqueadosDesde.get(pid);
+
+    if (inicio === undefined) {
+        return 0;
+    }
+
+    return Math.floor((Date.now() - inicio) / 1000);
 }
 
 // Seleccionar procesos disponibles
@@ -57,7 +78,7 @@ function obtenerProcesosListos() {
     );
 }
 
-// Calcular los promedios y devolver resultados
+// Calcular los promedios
 function calcularResultados(orden, resultados) {
     let espera = 0;
     let retorno = 0;
@@ -95,6 +116,7 @@ function FCFS() {
         tiempo += p.rafaga;
 
         orden.push(p.pid);
+
         resultados.push({
             pid: p.pid,
             espera,
@@ -121,7 +143,7 @@ function RoundRobin(quantum) {
     let tiempo = 0;
     let turnos = 0;
 
-    // Comprobar el limite de turnos
+    // Limitar la cantidad de turnos
     for (const p of lista) {
         turnos += Math.ceil(p.rafaga / quantum);
     }
@@ -147,7 +169,7 @@ function RoundRobin(quantum) {
         p.restante -= turno;
         orden.push(p.pid);
 
-        // Si termina, guardar sus resultados
+        // Comprobar si el proceso termino
         if (p.restante === 0) {
             resultados.push({
                 pid: p.pid,
@@ -157,7 +179,6 @@ function RoundRobin(quantum) {
 
             cambiarEstado(p.pid, 'Terminado');
         } else {
-            // Si falta tiempo, vuelve a la cola
             cambiarEstado(p.pid, 'Listo');
             cola.push(p);
         }
@@ -168,12 +189,12 @@ function RoundRobin(quantum) {
     return calcularResultados(orden, resultados);
 }
 
-// Listar procesos
+// GET: listar procesos
 router.get('/procesos', (req, res) => {
     res.json(obtenerProcesos());
 });
 
-// Crear procesos desde el frontend
+// POST: crear procesos
 router.post('/procesos', (req, res) => {
     try {
         const { prioridad, rafaga } = req.body || {};
@@ -185,18 +206,20 @@ router.post('/procesos', (req, res) => {
     }
 });
 
-// Cambiar estado de un proceso
+// POST: cambiar estado
 router.post('/procesos/estado', (req, res) => {
     const { pid, estado } = req.body || {};
 
     if (cambiarEstado(pid, estado)) {
         res.json({ ok: true });
     } else {
-        res.status(400).json({ error: 'PID o estado invalido' });
+        res.status(400).json({
+            error: 'PID o estado invalido'
+        });
     }
 });
 
-// Reiniciar procesos terminados
+// POST: reiniciar procesos terminados
 router.post('/reiniciar', (req, res) => {
     for (const p of procesos) {
         if (p.estado === 'Terminado') {
@@ -207,7 +230,7 @@ router.post('/reiniciar', (req, res) => {
     res.json({ ok: true });
 });
 
-// Seleccionar algoritmo de planificacion
+// POST: seleccionar algoritmo
 router.post('/planificar', (req, res) => {
     try {
         const { algoritmo, quantum = 2 } = req.body || {};
@@ -217,7 +240,9 @@ router.post('/planificar', (req, res) => {
         } else if (algoritmo === 'RR') {
             res.json(RoundRobin(quantum));
         } else {
-            res.status(400).json({ error: 'Algoritmo invalido' });
+            res.status(400).json({
+                error: 'Algoritmo invalido'
+            });
         }
     } catch (error) {
         res.status(400).json({ error: error.message });
@@ -231,6 +256,7 @@ module.exports = {
     obtenerProcesos,
     cambiarEstado,
     obtenerProcesosListos,
+    segundosBloqueado,
     FCFS,
     RoundRobin
 };
